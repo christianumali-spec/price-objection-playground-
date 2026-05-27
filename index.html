@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Price Objection Handling Playground — LawnStarter</title>
+<style>
+  :root {
+    --green-1: #4CAF50;
+    --green-2: #2E7D32;
+    --green-3: #77AC30;
+    --green-soft: #e8f5e9;
+    --green-tint: #f1f8e9;
+    --bg: #f8fdf8;
+    --card: #ffffff;
+    --text: #1f2a1f;
+    --muted: #5a6e5a;
+    --border: #d9e7d9;
+    --red: #c62828;
+    --red-soft: #ffebee;
+    --gold: #f59e0b;
+    --shadow: 0 4px 14px rgba(46, 125, 50, 0.08);
+    --shadow-lg: 0 12px 36px rgba(46, 125, 50, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+  /* AI Badge floating */
+  .ai-badge {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, var(--green-2), var(--green-1));
+    color: white;
+    padding: 10px 16px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow-lg);
+    z-index: 100;
+  }
+  .ai-badge .dot {
+    width: 8px;
+    height: 8px;
+    background: #fff;
+    border-radius: 50%;
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, var(--green-2) 0%, var(--green-1) 60%, var(--green-3) 100%);
+    color: white;
+    padding: 70px 24px 90px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 12% 80%, rgba(255,255,255,0.12) 0, transparent 30%),
+      radial-gradient(circle at 85% 18%, rgba(255,255,255,0.10) 0, transparent 28%);
+    pointer-events: none;
+  }
+  .hero-content {
+    position: relative;
+    max-width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 30px;
+    align-items: center;
+    text-align: left;
+  }
+  .hero h1 {
+    font-size: 38px;
+    line-height: 1.15;
+    margin-bottom: 14px;
+    letter-spacing: -0.5px;
+  }
+  .hero .sub {
+    font-size: 17px;
+    opacity: 0.92;
+    margin-bottom: 18px;
+  }
+  .hero .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 6px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .hero-svg { width: 100%; max-width: 380px; margin-left: auto; }
+  @media (max-width: 760px) {
+    .hero-content { grid-template-columns: 1fr; text-align: center; }
+    .hero-svg { margin: 20px auto 0; }
+    .hero h1 { font-size: 28px; }
+    .hero .chips { justify-content: center; }
+  }
+
+  /* SECTIONS */
+  section { padding: 60px 0; }
+  section h2 {
+    font-size: 28px;
+    margin-bottom: 8px;
+    color: var(--green-2);
+    letter-spacing: -0.3px;
+  }
+  section .section-sub {
+    color: var(--muted);
+    margin-bottom: 32px;
+    font-size: 15px;
+  }
+
+  /* FRAMEWORK CARDS */
+  .framework-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 900px) {
+    .framework-row { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 500px) {
+    .framework-row { grid-template-columns: 1fr; }
+  }
+  .step-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 18px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .step-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--green-1);
+    box-shadow: var(--shadow-lg);
+  }
+  .step-card.active {
+    border-color: var(--green-2);
+    background: var(--green-soft);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+  }
+  .step-num {
+    display: inline-block;
+    background: var(--green-2);
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    line-height: 28px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .step-icon { width: 48px; height: 48px; margin: 0 auto 12px; }
+  .step-icon svg { width: 100%; height: 100%; color: var(--green-2); }
+  .step-card h3 {
+    font-size: 18px;
+    color: var(--green-2);
+    margin-bottom: 6px;
+  }
+  .step-card .step-tag {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .step-detail {
+    display: none;
+    background: var(--card);
+    border: 2px solid var(--green-1);
+    border-radius: 14px;
+    padding: 28px;
+    margin-top: 14px;
+    box-shadow: var(--shadow);
+    animation: fadeIn 0.3s ease;
+  }
+  .step-detail.show { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .step-detail h4 {
+    color: var(--green-2);
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+  .step-detail .what-to-do {
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .phrase-list { list-style: none; margin-top: 8px; }
+  .phrase-list li {
+    background: var(--green-tint);
+    border-left: 4px solid var(--green-1);
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    font-style: italic;
+    color: var(--green-2);
+  }
+  .phrase-list li::before { content: "\201C"; margin-right: 4px; }
+  .phrase-list li::after { content: "\201D"; margin-left: 4px; }
+
+  /* FRAMEWORK ARROW DESKTOP-ONLY */
+  .arrow-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 8px;
+    color: var(--green-1);
+    font-size: 22px;
+    text-align: center;
+    user-select: none;
+  }
+  @media (max-width: 900px) { .arrow-row { display: none; } }
+  .arrow-row span { position: relative; top: -4px; }
+
+  /* SIMULATOR */
+  .simulator {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .sim-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .sim-controls label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--green-2);
+    margin-bottom: 4px;
+    display: block;
+  }
+  .sim-controls select,
+  .sim-controls textarea {
+    width: 100%;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    background: white;
+    color: var(--text);
+    resize: vertical;
+    transition: border-color 0.2s;
+  }
+  .sim-controls select:focus,
+  .sim-controls textarea:focus {
+    outline: none;
+    border-color: var(--green-1);
+  }
+  .btn {
+    background: linear-gradient(135deg, var(--green-2), var(--green-1));
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    transition: transform 0.15s, box-shadow 0.2s;
+    box-shadow: var(--shadow);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  .btn:active { transform: translateY(0); }
+  .btn.secondary {
+    background: white;
+    color: var(--green-2);
+    border: 2px solid var(--green-1);
+    box-shadow: none;
+  }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .response-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 22px;
+  }
+  @media (max-width: 700px) { .response-grid { grid-template-columns: 1fr; } }
+  .response-card {
+    background: var(--green-tint);
+    border: 2px solid var(--green-1);
+    border-radius: 12px;
+    padding: 18px;
+    min-height: 110px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.35s ease;
+  }
+  .response-card.reveal { opacity: 1; transform: translateY(0); }
+  .response-card .rc-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--green-2);
+    font-weight: 700;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .response-card .rc-head svg { width: 18px; height: 18px; }
+  .response-card .rc-body {
+    color: var(--text);
+    font-size: 15px;
+    font-style: italic;
+    min-height: 22px;
+  }
+  .response-card .rc-body::after {
+    content: "|";
+    color: var(--green-1);
+    animation: blink 1s steps(2) infinite;
+    display: none;
+  }
+  .response-card.typing .rc-body::after { display: inline; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* DOs & DONTs */
+  .dodont {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 760px) { .dodont { grid-template-columns: 1fr; } }
+  .dodont-col {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .dodont-col h3 {
+    margin-bottom: 14px;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dodont-col.do h3 { color: var(--green-2); }
+  .dodont-col.dont h3 { color: var(--red); }
+  .dodont-list { list-style: none; }
+  .dodont-list li {
+    padding: 10px 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14.5px;
+  }
+  .dodont-list li:last-child { border-bottom: none; }
+  .dodont-list li .icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .do .icon { background: var(--green-1); }
+  .dont .icon { background: var(--red); }
+
+  /* PROMO CARD */
+  .promo {
+    background: linear-gradient(135deg, var(--green-2), var(--green-1));
+    color: white;
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+  }
+  .promo h3 {
+    font-size: 22px;
+    margin-bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .promo p {
+    opacity: 0.92;
+    margin-bottom: 20px;
+  }
+  .promo-tags { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .promo-tag {
+    background: white;
+    color: var(--green-2);
+    padding: 14px 22px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 17px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 130px;
+  }
+  .promo-tag .price { font-size: 26px; font-weight: 800; }
+  .promo-tag .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7; margin-top: 4px; }
+
+  /* QUIZ */
+  .quiz {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .quiz-question { margin-bottom: 26px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+  .quiz-question:last-child { border-bottom: none; padding-bottom: 0; }
+  .quiz-question h4 {
+    color: var(--green-2);
+    margin-bottom: 6px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .quiz-question .scenario {
+    background: var(--green-tint);
+    padding: 12px 16px;
+    border-radius: 8px;
+    border-left: 4px solid var(--green-1);
+    font-style: italic;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .quiz-option {
+    border: 2px solid var(--border);
+    background: white;
+    padding: 12px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    font-family: inherit;
+    font-size: 14.5px;
+    color: var(--text);
+  }
+  .quiz-option:hover { border-color: var(--green-1); background: var(--green-tint); }
+  .quiz-option.correct { background: var(--green-soft); border-color: var(--green-1); }
+  .quiz-option.wrong { background: var(--red-soft); border-color: var(--red); }
+  .quiz-option:disabled { cursor: default; }
+  .quiz-feedback {
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: var(--green-soft); color: var(--green-2); border-left: 4px solid var(--green-1); }
+  .quiz-feedback.wrong { background: var(--red-soft); color: var(--red); border-left: 4px solid var(--red); }
+
+  .quiz-score {
+    background: var(--green-2);
+    color: white;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-align: center;
+    margin-top: 20px;
+  }
+
+  /* CAROUSEL */
+  .carousel {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 36px 60px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    position: relative;
+    text-align: center;
+    min-height: 160px;
+  }
+  .carousel-tip {
+    font-size: 18px;
+    color: var(--green-2);
+    font-weight: 500;
+    line-height: 1.5;
+    transition: opacity 0.4s;
+  }
+  .carousel-tip .quote {
+    color: var(--green-1);
+    font-size: 30px;
+    line-height: 0;
+    position: relative;
+    top: 4px;
+  }
+  .carousel-nav {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .carousel-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s;
+  }
+  .carousel-dot.active { background: var(--green-2); }
+  .carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--green-1);
+    color: white;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .carousel-arrow.prev { left: 14px; }
+  .carousel-arrow.next { right: 14px; }
+  .carousel-arrow:hover { background: var(--green-2); }
+  @media (max-width: 600px) { .carousel { padding: 30px 50px; } .carousel-tip { font-size: 16px; } }
+
+  /* COPY TOAST */
+  .toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--green-2);
+    color: white;
+    padding: 12px 22px;
+    border-radius: 24px;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 200;
+    font-size: 14px;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  footer {
+    background: var(--green-2);
+    color: white;
+    padding: 30px 24px;
+    text-align: center;
+    font-size: 14px;
+    opacity: 0.95;
+  }
+  footer a { color: white; }
+</style>
+</head>
+<body>
+
+<!-- AI Badge -->
+<div class="ai-badge" title="AI-assisted training">
+  <span class="dot"></span>
+  Powered by Claude AI coaching
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="container hero-content">
+    <div>
+      <h1>Price Objection Handling Playground</h1>
+      <p class="sub">Master the <strong>Acknowledge → Ask → Solution → Value</strong> framework. Turn pricing pushback into trust, value, and a closed sale.</p>
+      <div class="chips">
+        <span class="chip">🎯 Interactive</span>
+        <span class="chip">🤖 AI Coaching</span>
+        <span class="chip">📞 Sales Training</span>
+        <span class="chip">🌱 LawnStarter</span>
+      </div>
+    </div>
+    <!-- Inline SVG: customer-with-dollar-thought-bubble + agent -->
+    <svg class="hero-svg" viewBox="0 0 380 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- background bubble -->
+      <defs>
+        <linearGradient id="bgGrad" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.18)" />
+          <stop offset="100%" stop-color="rgba(255,255,255,0.04)" />
+        </linearGradient>
+      </defs>
+      <circle cx="190" cy="140" r="120" fill="url(#bgGrad)" />
+
+      <!-- Customer (left) -->
+      <g transform="translate(40,90)">
+        <!-- body -->
+        <rect x="20" y="80" width="70" height="80" rx="14" fill="#fff" opacity="0.95"/>
+        <!-- head -->
+        <circle cx="55" cy="55" r="30" fill="#FFD9B3"/>
+        <!-- hair -->
+        <path d="M28,40 Q40,18 60,22 Q82,16 88,40 Q86,32 70,30 Q55,28 40,32 Q30,34 28,40 Z" fill="#5d4037"/>
+        <!-- eyes -->
+        <circle cx="46" cy="55" r="2.4" fill="#222"/>
+        <circle cx="64" cy="55" r="2.4" fill="#222"/>
+        <!-- mouth (concerned) -->
+        <path d="M45,72 Q55,66 65,72" stroke="#222" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <!-- arms -->
+        <rect x="6" y="92" width="16" height="50" rx="8" fill="#FFD9B3"/>
+        <rect x="88" y="92" width="16" height="50" rx="8" fill="#FFD9B3"/>
+      </g>
+
+      <!-- Thought bubble with $ -->
+      <g transform="translate(135,30)">
+        <ellipse cx="50" cy="35" rx="50" ry="32" fill="#fff"/>
+        <circle cx="14" cy="78" r="7" fill="#fff"/>
+        <circle cx="3"  cy="92" r="4" fill="#fff"/>
+        <text x="50" y="50" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="36" fill="#2E7D32">$</text>
+        <text x="50" y="65" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#666">too much?</text>
+      </g>
+
+      <!-- Agent (right) with headset -->
+      <g transform="translate(255,90)">
+        <!-- body w/ shirt green -->
+        <rect x="20" y="80" width="70" height="80" rx="14" fill="#4CAF50"/>
+        <!-- shirt collar -->
+        <path d="M40,80 L55,95 L70,80 Z" fill="#2E7D32"/>
+        <!-- head -->
+        <circle cx="55" cy="55" r="30" fill="#FFD9B3"/>
+        <!-- hair -->
+        <path d="M27,50 Q35,18 55,20 Q78,18 84,48 Q80,34 65,32 Q50,32 35,40 Q30,44 27,50 Z" fill="#3e2723"/>
+        <!-- headset -->
+        <path d="M27,50 Q55,18 84,50" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="27" cy="58" rx="6" ry="8" fill="#222"/>
+        <ellipse cx="83" cy="58" rx="6" ry="8" fill="#222"/>
+        <!-- mic -->
+        <path d="M27,66 Q22,76 30,82" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="32" cy="83" r="3" fill="#222"/>
+        <!-- eyes -->
+        <circle cx="46" cy="58" r="2.4" fill="#222"/>
+        <circle cx="64" cy="58" r="2.4" fill="#222"/>
+        <!-- smile -->
+        <path d="M45,70 Q55,78 65,70" stroke="#222" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <!-- arms -->
+        <rect x="6" y="92" width="16" height="50" rx="8" fill="#FFD9B3"/>
+        <rect x="88" y="92" width="16" height="50" rx="8" fill="#FFD9B3"/>
+      </g>
+
+      <!-- speech bubble from agent (Value!) -->
+      <g transform="translate(232,32)">
+        <rect x="0" y="0" width="118" height="48" rx="10" fill="#fff"/>
+        <path d="M14,46 L8,60 L26,48 Z" fill="#fff"/>
+        <text x="59" y="22" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="13" fill="#2E7D32">Build value</text>
+        <text x="59" y="38" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#666">acknowledge first</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<!-- FRAMEWORK -->
+<section>
+  <div class="container">
+    <h2>The 4-Step Framework</h2>
+    <p class="section-sub">Click any step to see what to do and the exact phrases top agents use.</p>
+
+    <div class="arrow-row">
+      <span></span><span>→</span><span>→</span><span>→</span>
+    </div>
+
+    <div class="framework-row">
+      <!-- Acknowledge -->
+      <div class="step-card" data-step="acknowledge">
+        <div class="step-num">1</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        <h3>Acknowledge</h3>
+        <div class="step-tag">Listen first</div>
+      </div>
+      <!-- Ask -->
+      <div class="step-card" data-step="ask">
+        <div class="step-num">2</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <h3>Ask</h3>
+        <div class="step-tag">Clarify</div>
+      </div>
+      <!-- Solution -->
+      <div class="step-card" data-step="solution">
+        <div class="step-num">3</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"/>
+          </svg>
+        </div>
+        <h3>Solution</h3>
+        <div class="step-tag">Tailor it</div>
+      </div>
+      <!-- Value -->
+      <div class="step-card" data-step="value">
+        <div class="step-num">4</div>
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <h3>Value</h3>
+        <div class="step-tag">Close strong</div>
+      </div>
+    </div>
+
+    <!-- Detail panel (updated on click) -->
+    <div id="stepDetail" class="step-detail">
+      <h4 id="detailTitle">Click a step above to see details</h4>
+      <div id="detailWhat" class="what-to-do"></div>
+      <ul id="detailPhrases" class="phrase-list"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- SIMULATOR -->
+<section style="background: var(--green-tint);">
+  <div class="container">
+    <h2>Live Objection Simulator</h2>
+    <p class="section-sub">Pick a real objection — get a complete framework-based response with one click.</p>
+
+    <div class="simulator">
+      <div class="sim-controls">
+        <div>
+          <label for="objectionSelect">Common objection</label>
+          <select id="objectionSelect">
+            <option value="too_expensive">"It's too expensive."</option>
+            <option value="expecting_cheaper">"I was expecting cheaper."</option>
+            <option value="think_about_it">"I'll think about it."</option>
+            <option value="check_budget">"I need to check my budget."</option>
+            <option value="other_quotes">"Other agents quoted lower."</option>
+            <option value="custom">(custom — type below)</option>
+          </select>
+        </div>
+        <div>
+          <label for="objectionText">Or paste customer's exact words</label>
+          <textarea id="objectionText" rows="2" placeholder="Customer says..."></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="generateBtn" class="btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Generate AI Response
+        </button>
+        <button id="copyBtn" class="btn secondary">Copy full script</button>
+        <button id="clearBtn" class="btn secondary">Clear</button>
+      </div>
+
+      <div class="response-grid" id="responseGrid">
+        <div class="response-card" id="rc-ack">
+          <div class="rc-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            1. Acknowledge
+          </div>
+          <div class="rc-body" data-target="acknowledge"></div>
+        </div>
+        <div class="response-card" id="rc-ask">
+          <div class="rc-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            2. Ask
+          </div>
+          <div class="rc-body" data-target="ask"></div>
+        </div>
+        <div class="response-card" id="rc-sol">
+          <div class="rc-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"/></svg>
+            3. Solution
+          </div>
+          <div class="rc-body" data-target="solution"></div>
+        </div>
+        <div class="response-card" id="rc-val">
+          <div class="rc-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            4. Value Statement
+          </div>
+          <div class="rc-body" data-target="value"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DOs DONTs -->
+<section>
+  <div class="container">
+    <h2>Do's & Don'ts</h2>
+    <p class="section-sub">Quick scan — what to lean into, what to avoid.</p>
+    <div class="dodont">
+      <div class="dodont-col do">
+        <h3>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          DO
+        </h3>
+        <ul class="dodont-list" id="doList"></ul>
+      </div>
+      <div class="dodont-col dont">
+        <h3>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          DON'T
+        </h3>
+        <ul class="dodont-list" id="dontList"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROMOTIONS -->
+<section style="background: var(--green-tint);">
+  <div class="container">
+    <h2>Promotion Quick Reference</h2>
+    <p class="section-sub">Use promos to introduce additional services or close the deal when pricing is the blocker.</p>
+    <div class="promo">
+      <h3>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Promotional Pricing
+      </h3>
+      <p>Mention these as natural value-adds — they reframe the conversation from price → service.</p>
+      <div class="promo-tags">
+        <div class="promo-tag">
+          <span class="price">$19</span>
+          <span class="label">First mow promo</span>
+        </div>
+        <div class="promo-tag">
+          <span class="price">$19.99</span>
+          <span class="label">Intro pricing</span>
+        </div>
+        <div class="promo-tag">
+          <span class="price">+ Attach</span>
+          <span class="label">Add services</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section>
+  <div class="container">
+    <h2>Self-Quiz</h2>
+    <p class="section-sub">5 scenarios. Pick the best response. Instant feedback so you learn as you go.</p>
+    <div class="quiz" id="quiz"></div>
+    <div class="quiz-score" id="quizScore" style="display:none;"></div>
+  </div>
+</section>
+
+<!-- CAROUSEL -->
+<section style="background: var(--green-tint); padding-bottom: 80px;">
+  <div class="container">
+    <h2>Best Practice Tips</h2>
+    <p class="section-sub">Distilled from high-performing agents handling real price objections.</p>
+    <div class="carousel">
+      <button class="carousel-arrow prev" id="carPrev" aria-label="Previous">‹</button>
+      <button class="carousel-arrow next" id="carNext" aria-label="Next">›</button>
+      <div class="carousel-tip" id="carouselTip">
+        <span class="quote">"</span> <span id="carouselText"></span> <span class="quote">"</span>
+      </div>
+      <div class="carousel-nav" id="carouselNav"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <strong>Price Objection Handling Playground</strong> &middot; LawnStarter Sales Training &middot; Build value, not pressure.
+  </div>
+</footer>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+// =============== FRAMEWORK STEP DETAILS ===============
+const stepDetails = {
+  acknowledge: {
+    title: "1. Acknowledge — Show the customer you heard them",
+    what: "Before defending the price, validate the concern. Acknowledging diffuses tension and shows empathy. <strong>Never jump straight to defending pricing</strong> — that sounds argumentative.",
+    phrases: [
+      "I completely understand wanting to stay within budget.",
+      "I totally understand why pricing is important for you."
+    ]
+  },
+  ask: {
+    title: "2. Ask — Find out the real objection",
+    what: "Price is rarely the whole story. Ask probing questions to learn whether it's the budget, the service expectation, comparison shopping, or something else entirely.",
+    phrases: [
+      "Is it mainly the price or were you expecting something different with the service?",
+      "What budget range were you hoping to stay within?"
+    ]
+  },
+  solution: {
+    title: "3. Solution — Tailor the offer to what they actually need",
+    what: "Build value before attempting to close. Explain convenience, reliability, professionalism, and time-saving. Highlight that pros are <strong>insured and vetted</strong>, and the quote already includes their requested service expectations. Where it fits, mention recurring maintenance support.",
+    phrases: [
+      "We've already included everything you asked for in this quote, and our pros are fully vetted and insured.",
+      "With recurring service, you get reliable, consistent maintenance without having to think about it.",
+      "We can leverage our $19 promo to introduce the service at lower risk."
+    ]
+  },
+  value: {
+    title: "4. Value Statement — Close with the why",
+    what: "End with a clear, confident value statement that reinforces what they're really paying for — outcomes, not price. Stay calm and consultative; sound helpful, not salesy.",
+    phrases: [
+      "Most customers choose to move forward because it saves them time and ensures the work is professionally handled.",
+      "With the current pricing, you're also getting convenience and recurring maintenance support."
+    ]
+  }
+};
+
+const stepCards = document.querySelectorAll('.step-card');
+const stepDetail = document.getElementById('stepDetail');
+const detailTitle = document.getElementById('detailTitle');
+const detailWhat = document.getElementById('detailWhat');
+const detailPhrases = document.getElementById('detailPhrases');
+
+function showStep(step) {
+  stepCards.forEach(c => c.classList.toggle('active', c.dataset.step === step));
+  const d = stepDetails[step];
+  detailTitle.textContent = d.title;
+  detailWhat.innerHTML = "<strong>What to do:</strong> " + d.what;
+  detailPhrases.innerHTML = d.phrases.map(p => `<li>${p}</li>`).join('');
+  stepDetail.classList.add('show');
+  stepDetail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+stepCards.forEach(c => c.addEventListener('click', () => showStep(c.dataset.step)));
+// Default open Acknowledge
+showStep('acknowledge');
+
+// =============== OBJECTION SIMULATOR ===============
+const objectionPlaybook = {
+  too_expensive: {
+    acknowledge: "I completely understand wanting to stay within budget.",
+    ask: "Is it mainly the price or were you expecting something different with the service?",
+    solution: "Just to set expectations — our pros are insured and vetted, and the quote already includes everything we discussed. We also offer recurring maintenance, so you don't have to think about it every two weeks.",
+    value: "Most customers choose to move forward because it saves them time and ensures the work is professionally handled."
+  },
+  expecting_cheaper: {
+    acknowledge: "I totally understand why pricing is important for you.",
+    ask: "What budget range were you hoping to stay within?",
+    solution: "We may be able to start you on our $19 first-mow promo so you can try the service at a much lower entry point — and we can add services from there only if it makes sense for your lawn.",
+    value: "With the current pricing, you're also getting convenience and recurring maintenance support — that's what most customers tell us made it worth it."
+  },
+  think_about_it: {
+    acknowledge: "I completely understand — this is your home, and you want to be sure.",
+    ask: "Is there anything specific holding you back — the price, the service, or the timing?",
+    solution: "If it helps, our pros are fully vetted and insured, the quote includes everything we talked about, and you can pause or cancel anytime with no penalty.",
+    value: "Most customers move forward because it removes the hassle and ensures the work is handled professionally — but I'm here whenever you're ready."
+  },
+  check_budget: {
+    acknowledge: "I totally understand why pricing is important for you.",
+    ask: "What budget range were you hoping to stay within?",
+    solution: "We have a $19 first-mow option that lets you start without committing to the full price, and we can adjust the service frequency to match what fits your budget.",
+    value: "That way you get the convenience and reliability of a vetted pro without going over what you planned to spend."
+  },
+  other_quotes: {
+    acknowledge: "I completely understand wanting to compare — that's smart.",
+    ask: "Is it mainly the price difference, or were you expecting something different with the service itself?",
+    solution: "Our pros are fully vetted and insured, the quote already includes the service expectations you mentioned, and we back it up with recurring maintenance support — so you're not just comparing a price, you're comparing what's actually included.",
+    value: "Most customers choose us because it saves them time and ensures the work is professionally handled — that's where the value really shows up."
+  },
+  custom: {
+    acknowledge: "I completely understand wanting to stay within budget.",
+    ask: "Is it mainly the price or were you expecting something different with the service?",
+    solution: "Our pros are vetted and insured, the quote already includes the service expectations, and we offer recurring maintenance support so the lawn stays in good shape without you having to manage it.",
+    value: "Most customers choose to move forward because it saves them time and ensures the work is professionally handled."
+  }
+};
+
+const objectionSelect = document.getElementById('objectionSelect');
+const objectionText = document.getElementById('objectionText');
+const generateBtn = document.getElementById('generateBtn');
+const copyBtn = document.getElementById('copyBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+function presetText(key) {
+  const map = {
+    too_expensive: "It's too expensive.",
+    expecting_cheaper: "I was expecting cheaper.",
+    think_about_it: "I'll think about it.",
+    check_budget: "I need to check my budget.",
+    other_quotes: "Other agents quoted lower.",
+    custom: ""
+  };
+  return map[key] || "";
+}
+objectionSelect.addEventListener('change', () => {
+  objectionText.value = presetText(objectionSelect.value);
+});
+// Initialize
+objectionText.value = presetText(objectionSelect.value);
+
+const responseTargets = {
+  acknowledge: document.querySelector('#rc-ack .rc-body'),
+  ask: document.querySelector('#rc-ask .rc-body'),
+  solution: document.querySelector('#rc-sol .rc-body'),
+  value: document.querySelector('#rc-val .rc-body')
+};
+const responseCards = document.querySelectorAll('.response-card');
+
+function typewrite(el, text, speed=22) {
+  return new Promise(resolve => {
+    el.textContent = '';
+    let i = 0;
+    const tick = () => {
+      if (i <= text.length) {
+        el.textContent = text.slice(0, i);
+        i++;
+        setTimeout(tick, speed);
+      } else { resolve(); }
+    };
+    tick();
+  });
+}
+
+let currentResponse = null;
+
+async function generateResponse() {
+  const key = objectionSelect.value;
+  const playbook = objectionPlaybook[key] || objectionPlaybook.custom;
+  currentResponse = playbook;
+
+  // Reset cards
+  responseCards.forEach(c => { c.classList.remove('reveal','typing'); });
+  Object.values(responseTargets).forEach(el => el.textContent = '');
+
+  const cardOrder = [
+    { card: document.getElementById('rc-ack'), key: 'acknowledge' },
+    { card: document.getElementById('rc-ask'), key: 'ask' },
+    { card: document.getElementById('rc-sol'), key: 'solution' },
+    { card: document.getElementById('rc-val'), key: 'value' }
+  ];
+
+  for (const item of cardOrder) {
+    item.card.classList.add('reveal');
+    item.card.classList.add('typing');
+    await typewrite(responseTargets[item.key], playbook[item.key], 16);
+    item.card.classList.remove('typing');
+    await new Promise(r => setTimeout(r, 120));
+  }
+}
+generateBtn.addEventListener('click', generateResponse);
+
+function copyScript() {
+  if (!currentResponse) {
+    showToast("Click Generate first.");
+    return;
+  }
+  const script =
+    "1. ACKNOWLEDGE: " + currentResponse.acknowledge + "\n\n" +
+    "2. ASK: " + currentResponse.ask + "\n\n" +
+    "3. SOLUTION: " + currentResponse.solution + "\n\n" +
+    "4. VALUE: " + currentResponse.value;
+  navigator.clipboard.writeText(script).then(() => showToast("Script copied!"));
+}
+copyBtn.addEventListener('click', copyScript);
+
+clearBtn.addEventListener('click', () => {
+  responseCards.forEach(c => c.classList.remove('reveal','typing'));
+  Object.values(responseTargets).forEach(el => el.textContent = '');
+  currentResponse = null;
+});
+
+// =============== DO'S & DON'TS ===============
+const dos = [
+  "Acknowledge the customer's concern first — before defending price",
+  "Build value before attempting to close",
+  "Stay calm, confident, and consultative",
+  "Focus on helping rather than selling",
+  "Ask probing questions to find the real objection",
+  "Use comparison and value statements (saves time, professional handling)",
+  "Leverage promotions ($19 / $19.99) where applicable",
+  "Keep the customer engaged — don't accept the first objection",
+  "Build connection first, then discuss price",
+  "Make recommendations sound helpful, not salesy",
+  "Highlight insured & vetted pros",
+  "Use the Acknowledge → Ask → Solution → Value approach every time"
+];
+const donts = [
+  "Don't sound defensive or argumentative about pricing",
+  "Don't rush through pricing discussions",
+  "Don't push the sale immediately",
+  "Don't accept the first objection and end the call",
+  "Don't talk price before building rapport",
+  "Don't oversell — focus on customer needs first",
+  "Don't ignore probing questions and jump straight to discounts",
+  "Don't sound salesy — sound like a trusted advisor"
+];
+document.getElementById('doList').innerHTML = dos.map(d => `<li><span class="icon">✓</span><span>${d}</span></li>`).join('');
+document.getElementById('dontList').innerHTML = donts.map(d => `<li><span class="icon">✕</span><span>${d}</span></li>`).join('');
+
+// =============== QUIZ ===============
+const quizData = [
+  {
+    scenario: "The customer says: \"It's a bit pricey for me.\" What's the best first response?",
+    options: [
+      "Don't worry, this is actually our cheapest plan.",
+      "I completely understand wanting to stay within budget. Is it mainly the price or were you expecting something different with the service?",
+      "Okay, no problem, I'll let you go."
+    ],
+    correct: 1,
+    explanation: "Step 1 (Acknowledge) + Step 2 (Ask) chained together. Validates the concern and uncovers the real objection before defending price."
+  },
+  {
+    scenario: "The customer says: \"I was expecting cheaper.\" The best next move is to…",
+    options: [
+      "Defend the price by explaining how much labor costs.",
+      "Ask what budget range they were hoping to stay within, then offer the $19 promo as a starting point.",
+      "Drop the price by 50% on the spot."
+    ],
+    correct: 1,
+    explanation: "Step 2 (Ask) + Step 3 (Solution). Probing the budget lets you tailor — and the $19 promo is a real promotion you can leverage."
+  },
+  {
+    scenario: "The customer goes silent after hearing the price. What do you NOT do?",
+    options: [
+      "Rush them by repeating the price firmly until they answer.",
+      "Stay calm and ask a probing question.",
+      "Use a value statement about time-saving and professional service."
+    ],
+    correct: 0,
+    explanation: "Rushing through pricing discussions is on the Don't list. Stay calm, ask, and re-engage with value."
+  },
+  {
+    scenario: "Which is the strongest closing value statement?",
+    options: [
+      "Just trust me, it's a great deal.",
+      "Most customers choose to move forward because it saves them time and ensures the work is professionally handled.",
+      "If you don't book today, the price might go up tomorrow."
+    ],
+    correct: 1,
+    explanation: "Step 4 (Value). Frames the outcome (time + professional handling) rather than pressuring or being vague."
+  },
+  {
+    scenario: "The customer says: \"Other agents quoted lower.\" Best framework move?",
+    options: [
+      "Match the lower price immediately.",
+      "Tell them other agents are unreliable.",
+      "Acknowledge the comparison, ask what's different, then highlight that vetted/insured pros + included service expectations make the value clear."
+    ],
+    correct: 2,
+    explanation: "Full framework: Acknowledge → Ask → Solution. You're not defending price — you're reframing the comparison around value."
+  }
+];
+
+const quizEl = document.getElementById('quiz');
+const scoreEl = document.getElementById('quizScore');
+let answered = new Array(quizData.length).fill(false);
+let correctCount = 0;
+
+quizData.forEach((q, qi) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'quiz-question';
+  wrap.innerHTML = `
+    <h4>Question ${qi + 1}</h4>
+    <div class="scenario">${q.scenario}</div>
+    <div class="quiz-options"></div>
+    <div class="quiz-feedback"></div>
+  `;
+  const optsEl = wrap.querySelector('.quiz-options');
+  const fbEl = wrap.querySelector('.quiz-feedback');
+  q.options.forEach((opt, oi) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      if (answered[qi]) return;
+      answered[qi] = true;
+      const isCorrect = oi === q.correct;
+      btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      if (!isCorrect) {
+        optsEl.children[q.correct].classList.add('correct');
+      }
+      Array.from(optsEl.children).forEach(b => b.disabled = true);
+      fbEl.classList.add('show');
+      fbEl.classList.add(isCorrect ? 'correct' : 'wrong');
+      fbEl.innerHTML = (isCorrect ? "✓ Correct. " : "✕ Not the best move. ") + q.explanation;
+      if (isCorrect) correctCount++;
+      updateScore();
+    });
+    optsEl.appendChild(btn);
+  });
+  quizEl.appendChild(wrap);
+});
+
+function updateScore() {
+  const done = answered.filter(Boolean).length;
+  if (done === quizData.length) {
+    scoreEl.style.display = 'block';
+    let msg = "";
+    if (correctCount === 5) msg = "🌟 Perfect! You've nailed the framework.";
+    else if (correctCount >= 3) msg = "Good — review the missed scenarios above.";
+    else msg = "Re-read the framework section and try again.";
+    scoreEl.textContent = `Your score: ${correctCount} / ${quizData.length}. ${msg}`;
+  }
+}
+
+// =============== CAROUSEL ===============
+const tips = [
+  "Build connection first before discussing price.",
+  "Make recommendations sound helpful, not salesy.",
+  "Gather details naturally to position the service properly.",
+  "Focus on customer needs instead of immediately pushing the sale.",
+  "Use the Objection Handling Playbook consistently during calls.",
+  "Listen to 100% QA sample calls to learn real examples of effective price objection handling.",
+  "Stay calm and confident — customers trust agents who sound knowledgeable.",
+  "Use comparison statements: time-saving, professional handling, recurring support.",
+  "When in doubt, Acknowledge → Ask → Solution → Value. Every time."
+];
+let tipIdx = 0;
+const carouselText = document.getElementById('carouselText');
+const carouselNav = document.getElementById('carouselNav');
+tips.forEach((_, i) => {
+  const dot = document.createElement('button');
+  dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
+  dot.addEventListener('click', () => { tipIdx = i; renderTip(); });
+  carouselNav.appendChild(dot);
+});
+function renderTip() {
+  carouselText.style.opacity = 0;
+  setTimeout(() => {
+    carouselText.textContent = tips[tipIdx];
+    carouselText.style.opacity = 1;
+    carouselNav.querySelectorAll('.carousel-dot').forEach((d, i) => d.classList.toggle('active', i === tipIdx));
+  }, 200);
+}
+document.getElementById('carPrev').addEventListener('click', () => { tipIdx = (tipIdx - 1 + tips.length) % tips.length; renderTip(); });
+document.getElementById('carNext').addEventListener('click', () => { tipIdx = (tipIdx + 1) % tips.length; renderTip(); });
+renderTip();
+// auto-advance every 6s
+setInterval(() => { tipIdx = (tipIdx + 1) % tips.length; renderTip(); }, 6000);
+
+// =============== TOAST ===============
+const toastEl = document.getElementById('toast');
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+</script>
+</body>
+</html>
